@@ -1,0 +1,49 @@
+# .github/workflows/ci.yml
+name: Astriya CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-test:
+    name: Build and Test Backend
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v3
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v4
+        with:
+          python-version: 3.11
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run linting (optional, using a simple flake8 check)
+        run: |
+          pip install flake8
+          # Stop the build if there are Python syntax errors or undefined names
+          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+          # Exit-zero treats all errors as warnings. Use this for a more lenient check.
+          # flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+
+      - name: Run tests with pytest
+        # We need a placeholder for the service account file for tests to pass
+        # In a real CI environment, you would use a secret for this.
+        run: |
+          echo '{"type": "service_account"}' > service-account-placeholder.json
+          export GOOGLE_APPLICATION_CREDENTIALS=$(pwd)/service-account-placeholder.json
+          pytest
+
+      - name: Build Docker image
+        run: |
+          docker build . --file Dockerfile --tag astriya-backend:latest
